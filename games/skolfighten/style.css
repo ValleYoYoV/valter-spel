@@ -1,0 +1,175 @@
+/* ══════════════════════════════════════════════════════════════════
+   SKOLFIGHTEN — stil
+   Allt är ren CSS: arkadramen, CRT-effekten och karaktärsskaparen.
+   ══════════════════════════════════════════════════════════════════ */
+
+*{ margin:0; padding:0; box-sizing:border-box; }
+html,body{ height:100%; }
+
+body{
+  background:#0a0712;
+  background-image:
+    radial-gradient(ellipse 80% 60% at 50% 0%, #241a3c 0%, #0a0712 70%),
+    repeating-linear-gradient(90deg, rgba(255,255,255,.012) 0 2px, transparent 2px 4px);
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  overflow:hidden;
+  font-family:"Press Start 2P", monospace;
+  color:#eaf4ff;
+}
+
+/* ── spelytan ─────────────────────────────────────────────────── */
+#stage{ position:relative; line-height:0; }
+
+canvas#game{
+  display:block;
+  image-rendering:pixelated;
+  image-rendering:-moz-crisp-edges;
+  image-rendering:crisp-edges;
+  background:#1a1226;
+  box-shadow:0 0 0 3px #000,
+             0 0 0 6px #2e2440,
+             0 0 50px rgba(160,110,255,.20),
+             0 22px 60px rgba(0,0,0,.85);
+}
+
+/* CRT-lager: scanlines plus vinjett, klick går rakt igenom */
+#crt{ position:absolute; left:0; top:0; pointer-events:none; }
+#crt::before{
+  content:""; position:absolute; inset:0;
+  background:repeating-linear-gradient(180deg,
+    rgba(0,0,0,.30) 0 1px, rgba(0,0,0,0) 1px 3px);
+}
+#crt::after{
+  content:""; position:absolute; inset:0;
+  background:radial-gradient(ellipse 74% 68% at 50% 50%,
+    rgba(0,0,0,0) 46%, rgba(0,0,0,.58) 100%);
+}
+
+/* ── tillbaka till hyllan ─────────────────────────────────────── */
+#back{
+  position:fixed; top:10px; left:10px; z-index:9999;
+  font-size:9px; letter-spacing:2px; text-decoration:none;
+  color:#ffd24a; background:rgba(10,7,18,.85);
+  border:2px solid #ffd24a; padding:7px 11px;
+  opacity:.26; transition:opacity .2s, background .2s;
+}
+#back:hover{ opacity:1; background:#ffd24a; color:#0a0712; }
+
+#hint{
+  position:fixed; bottom:9px; left:0; right:0; text-align:center;
+  font-size:7px; letter-spacing:1px; color:#4a4066;
+  pointer-events:none; opacity:0; transition:opacity .5s .3s;
+}
+#hint.show{ opacity:1; }
+
+/* ══ KARAKTÄRSSKAPAREN ═══════════════════════════════════════════ */
+#creator{
+  position:fixed; inset:0; z-index:200;
+  display:flex; align-items:center; justify-content:center;
+  background:
+    radial-gradient(ellipse 70% 70% at 50% 40%, rgba(70,40,120,.55) 0%, rgba(8,6,16,.97) 70%),
+    #08060f;
+  overflow:auto; padding:16px;
+  transition:opacity .4s, transform .4s;
+}
+#creator.gone{ opacity:0; transform:scale(1.06); pointer-events:none; }
+
+.panel{
+  width:min(760px, 100%);
+  background:rgba(16,11,28,.94);
+  border:3px solid #ffd24a;
+  box-shadow:0 0 0 3px #000, 0 0 44px rgba(255,210,74,.14), 0 20px 60px rgba(0,0,0,.8);
+  padding:22px 24px 18px;
+}
+
+.panel h1{
+  font-size:26px; letter-spacing:2px; text-align:center;
+  color:#ffd24a; text-shadow:3px 3px 0 #7a2a6a, 6px 6px 0 rgba(0,0,0,.5);
+  line-height:1.3;
+}
+.panel .sub{
+  text-align:center; font-size:8px; color:#9b8fc0;
+  letter-spacing:2px; margin-top:10px;
+}
+.panel .tag{
+  text-align:center; font-family:"VT323", monospace; font-size:19px;
+  color:#cfc3ea; margin-top:10px; line-height:1.3;
+}
+
+.cols{
+  display:flex; gap:24px; margin-top:20px; align-items:flex-start;
+  flex-wrap:wrap; justify-content:center;
+}
+
+/* förhandsvisningen */
+.prevwrap{
+  flex:0 0 200px; text-align:center;
+  background:rgba(8,6,16,.7);
+  border:2px solid #3b2f55; padding:10px 10px 8px;
+}
+#prev{
+  display:block; width:180px; height:220px; margin:0 auto;
+  image-rendering:pixelated; image-rendering:crisp-edges;
+}
+.pname{
+  margin-top:6px; font-size:10px; color:#ffd24a; letter-spacing:2px;
+  word-break:break-all;
+}
+
+/* valen */
+.opts{ flex:1 1 300px; min-width:280px; }
+.opts label{
+  display:block; font-size:8px; letter-spacing:2px;
+  color:#8a7fb0; margin:14px 0 7px;
+}
+.opts label:first-child{ margin-top:0; }
+
+.row{ display:flex; gap:8px; flex-wrap:wrap; }
+
+.opt{
+  font-family:inherit; font-size:9px; letter-spacing:1px;
+  padding:10px 16px; cursor:pointer;
+  color:#cfc3ea; background:#241a3c;
+  border:2px solid #4a3a70; transition:.15s;
+}
+.opt:hover{ border-color:#ffd24a; color:#fff; }
+.opt.sel{ background:#ffd24a; color:#1a1226; border-color:#fff3c4; }
+
+.sw{
+  width:34px; height:34px; cursor:pointer; padding:0;
+  border:2px solid #4a3a70; transition:.15s;
+}
+.sw:hover{ border-color:#cfc3ea; transform:translateY(-2px); }
+.sw.sel{ border-color:#fff; box-shadow:0 0 0 2px #ffd24a; }
+
+#nameIn{
+  font-family:inherit; font-size:11px; letter-spacing:2px;
+  width:100%; padding:11px 12px;
+  color:#ffd24a; background:#0f0b1c;
+  border:2px solid #4a3a70; outline:none;
+  text-transform:uppercase;
+}
+#nameIn:focus{ border-color:#ffd24a; }
+#nameIn::placeholder{ color:#4a4066; }
+
+#startBtn{
+  display:block; width:100%; margin-top:22px;
+  font-family:inherit; font-size:14px; letter-spacing:2px;
+  padding:16px; cursor:pointer;
+  color:#1a1226; background:#ffd24a;
+  border:none; box-shadow:0 5px 0 #a8762a, 0 5px 0 3px #000;
+  transition:.1s;
+}
+#startBtn:hover{ background:#fff0b0; }
+#startBtn:active{ transform:translateY(4px); box-shadow:0 1px 0 #a8762a, 0 1px 0 3px #000; }
+
+.keys{
+  margin-top:14px; text-align:center;
+  font-size:7px; letter-spacing:1px; color:#6a5f90; line-height:2;
+}
+
+@media (max-width:560px){
+  .panel h1{ font-size:17px; }
+  .panel{ padding:16px 14px 14px; }
+  .cols{ gap:16px; }
+}
