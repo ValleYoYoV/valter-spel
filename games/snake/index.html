@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snake — Masken i trädgården</title>
+<meta name="description" content="Klassisk Snake i en solig trädgård. Ät äpplen, väx längre och kör inte in i dig själv.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%237cc24a'/%3E%3Crect x='2' y='8' width='9' height='3' rx='1.5' fill='%233f8f33'/%3E%3Crect x='9' y='5' width='3' height='6' rx='1.5' fill='%2349a33b'/%3E%3Crect x='10.5' y='6' width='1.2' height='1.2' fill='%23223'/%3E%3Ccircle cx='4' cy='4' r='2.3' fill='%23d6443a'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:"Fredoka","Trebuchet MS",system-ui,sans-serif;
+    background:#8fd0f0;
+    background-image:
+      radial-gradient(circle at 18% 14%, rgba(255,255,255,.75) 0 42px, transparent 43px),
+      radial-gradient(circle at 25% 18%, rgba(255,255,255,.65) 0 30px, transparent 31px),
+      radial-gradient(circle at 78% 22%, rgba(255,255,255,.6) 0 36px, transparent 37px),
+      linear-gradient(#8fd0f0 0%, #b6e3f5 62%, #cdeab6 100%);
+    color:#3b3326;
+    display:flex;align-items:center;justify-content:center;
+    padding:18px 12px 28px;
+    -webkit-user-select:none;user-select:none;
+  }
+  #back{
+    position:fixed;left:14px;top:12px;z-index:9999;
+    font-size:13px;letter-spacing:.08em;text-decoration:none;
+    color:#4a3b22;opacity:.5;padding:6px 10px;border-radius:8px;
+    background:rgba(255,255,255,.45);
+  }
+  #back:hover{opacity:1}
+
+  #wrap{width:min(96vw,760px);display:flex;flex-direction:column;gap:12px}
+
+  header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:0 4px}
+  h1{
+    font-size:clamp(26px,6vw,40px);font-weight:700;line-height:1;
+    color:#3c7a2c;text-shadow:0 2px 0 #fff, 0 4px 0 rgba(0,0,0,.12);
+  }
+  h1 small{display:block;font-size:14px;font-weight:500;color:#6b6350;text-shadow:none;margin-top:5px}
+  .scores{display:flex;gap:8px}
+  .pill{
+    background:#fff8e8;border:3px solid #c8a86a;border-bottom-width:5px;border-radius:12px;
+    padding:6px 12px;min-width:92px;text-align:center;
+  }
+  .pill b{display:block;font-size:11px;letter-spacing:.1em;color:#9a8255;font-weight:600}
+  .pill span{font-size:22px;font-weight:700;color:#4a3b22}
+
+  /* Träramen runt gräsmattan */
+  #frame{
+    position:relative;border-radius:18px;padding:14px;
+    background:#b5853f;
+    background-image:
+      repeating-linear-gradient(90deg, rgba(0,0,0,.07) 0 2px, transparent 2px 26px),
+      repeating-linear-gradient(0deg, rgba(255,255,255,.08) 0 1px, transparent 1px 14px);
+    box-shadow:0 8px 0 #7d5a26, 0 14px 22px rgba(60,40,10,.25);
+  }
+  canvas{
+    display:block;width:100%;height:auto;border-radius:8px;
+    image-rendering:auto;background:#7cc24a;
+    box-shadow:inset 0 0 0 3px rgba(80,55,20,.35);
+  }
+
+  /* Textlagret ovanpå spelet */
+  #overlay{
+    position:absolute;inset:14px;border-radius:8px;
+    display:flex;align-items:center;justify-content:center;
+    background:rgba(28,52,20,.5);
+    text-align:center;padding:20px;
+  }
+  #overlay.hidden{display:none}
+  .panel{
+    background:#fff8e8;border:4px solid #c8a86a;border-bottom-width:7px;border-radius:16px;
+    padding:20px 26px;max-width:420px;box-shadow:0 10px 24px rgba(0,0,0,.25);
+  }
+  .panel h2{font-size:26px;color:#3c7a2c;margin-bottom:6px}
+  .panel p{font-size:15px;color:#6b6350;line-height:1.5;margin-bottom:12px}
+  .keys{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px;text-align:left;margin-bottom:14px}
+  .keys b{color:#4a3b22;font-weight:600;white-space:nowrap}
+  .keys span{color:#7d7462}
+  .btn{
+    font-family:inherit;font-size:17px;font-weight:700;cursor:pointer;
+    background:#5aa832;color:#fff;border:none;border-bottom:5px solid #3c7a2c;
+    border-radius:12px;padding:11px 24px;
+  }
+  .btn:hover{background:#65b839}
+  .btn:active{transform:translateY(2px);border-bottom-width:3px}
+
+  footer{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:#6b6350;padding:0 6px;flex-wrap:wrap}
+  footer kbd{
+    font-family:inherit;background:#fff8e8;border:2px solid #c8a86a;border-bottom-width:3px;
+    border-radius:6px;padding:1px 6px;font-size:12px;color:#4a3b22;
+  }
+
+  /* Pekkontroller */
+  #pad{display:none;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(2,64px);gap:8px;justify-content:center;margin-top:4px}
+  #pad button{
+    font-family:inherit;font-size:24px;color:#4a3b22;cursor:pointer;
+    background:#fff8e8;border:3px solid #c8a86a;border-bottom-width:5px;border-radius:12px;
+  }
+  #pad button:active{transform:translateY(2px);border-bottom-width:3px}
+  #pad .sp{visibility:hidden}
+  @media (hover:none) and (pointer:coarse){ #pad{display:grid} }
+</style>
+</head>
+<body>
+
+<a href="../../index.html" id="back">&#8592; HYLLAN</a>
+
+<div id="wrap">
+
+  <header>
+    <h1>SNAKE<small>Masken i trädgården</small></h1>
+    <div class="scores">
+      <div class="pill"><b>POÄNG</b><span id="score">0</span></div>
+      <div class="pill"><b>REKORD</b><span id="best">0</span></div>
+    </div>
+  </header>
+
+  <div id="frame">
+    <canvas id="game" width="640" height="480"></canvas>
+    <div id="overlay">
+      <div class="panel" id="panel"></div>
+    </div>
+  </div>
+
+  <div id="pad">
+    <button class="sp"></button>
+    <button data-dir="up">&#9650;</button>
+    <button class="sp"></button>
+    <button data-dir="left">&#9664;</button>
+    <button data-dir="down">&#9660;</button>
+    <button data-dir="right">&#9654;</button>
+  </div>
+
+  <footer>
+    <span><kbd>WASD</kbd> / <kbd>piltangenter</kbd> styr &nbsp;&middot;&nbsp; <kbd>P</kbd> paus &nbsp;&middot;&nbsp; <kbd>M</kbd> ljud</span>
+    <span id="hint">Ät äpplen. Krocka inte.</span>
+  </footer>
+
+</div>
+
+<script>
+/* ═══ Rutnät ══════════════════════════════════════════════════════ */
+var COLS = 20, ROWS = 15, CELL = 32;
+var cv  = document.getElementById("game");
+var ctx = cv.getContext("2d");
+
+/* ═══ Färger (matta dagsljusfärger, ingen glöd) ═══════════════════ */
+var C = {
+  grassA:"#7cc24a", grassB:"#74b944", grassEdge:"#5c9c34",
+  body:"#4e9e3a",   bodyDark:"#3b7d2b", belly:"#9bd36a", outline:"#2e6321",
+  apple:"#d6443a",  appleDark:"#a62f27", leaf:"#4e9e3a", stem:"#7a5a2e",
+  gold:"#f0c23c",   goldDark:"#c2932a",
+  shadow:"rgba(40,70,25,.18)"
+};
+
+/* ═══ Spelstatus ══════════════════════════════════════════════════ */
+var snake, dir, queued, food, bonus, score, best, speed, state, acc, last, tongue;
+
+best = 0;
+try { best = parseInt(localStorage.getItem("snake_best") || "0", 10) || 0; } catch(e){}
+document.getElementById("best").textContent = best;
+
+function reset(){
+  snake  = [{x:8,y:7},{x:7,y:7},{x:6,y:7}];
+  dir    = {x:1,y:0};
+  queued = [];
+  food   = spawn();
+  bonus  = null;
+  score  = 0;
+  speed  = 145;          /* ms per steg — sjunker när masken växer */
+  acc    = 0;
+  tongue = 0;
+  setScore(0);
+}
+
+function setScore(n){
+  score = n;
+  document.getElementById("score").textContent = n;
+}
+
+function occupied(x,y){
+  for (var i=0;i<snake.length;i++) if (snake[i].x===x && snake[i].y===y) return true;
+  if (bonus && bonus.x===x && bonus.y===y) return true;
+  if (food  && food.x===x  && food.y===y)  return true;
+  return false;
+}
+
+function spawn(){
+  var free = [];
+  for (var y=0;y<ROWS;y++) for (var x=0;x<COLS;x++) if (!occupied(x,y)) free.push({x:x,y:y});
+  if (!free.length) return null;
+  return free[Math.floor(Math.random()*free.length)];
+}
+
+/* ═══ Ljud — små pip, inget musikspår ═════════════════════════════ */
+var muted = false, actx = null;
+try { muted = localStorage.getItem("snake_muted") === "1"; } catch(e){}
+
+function beep(freq, len, type, vol){
+  if (muted) return;
+  try {
+    if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === "suspended") actx.resume();
+    var o = actx.createOscillator(), g = actx.createGain();
+    o.type = type || "square";
+    o.frequency.setValueAtTime(freq, actx.currentTime);
+    g.gain.setValueAtTime(vol || 0.07, actx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + len);
+    o.connect(g); g.connect(actx.destination);
+    o.start(); o.stop(actx.currentTime + len);
+  } catch(e){}
+}
+function sEat(){   beep(660, .09); setTimeout(function(){ beep(880, .09); }, 70); }
+function sBonus(){ beep(784, .08); setTimeout(function(){ beep(988, .08); },70); setTimeout(function(){ beep(1319,.14); },140); }
+function sDie(){   beep(300, .16, "sawtooth", .06); setTimeout(function(){ beep(180,.3,"sawtooth",.06); }, 150); }
+
+/* ═══ Rityta ══════════════════════════════════════════════════════ */
+function roundRect(x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r, y);
+  ctx.arcTo(x+w, y,   x+w, y+h, r);
+  ctx.arcTo(x+w, y+h, x,   y+h, r);
+  ctx.arcTo(x,   y+h, x,   y,   r);
+  ctx.arcTo(x,   y,   x+w, y,   r);
+  ctx.closePath();
+}
+
+function drawGrass(){
+  for (var y=0;y<ROWS;y++){
+    for (var x=0;x<COLS;x++){
+      ctx.fillStyle = ((x+y) % 2 === 0) ? C.grassA : C.grassB;
+      ctx.fillRect(x*CELL, y*CELL, CELL, CELL);
+    }
+  }
+  /* grässtrån och småblommor på fasta platser — bakgrund, inget hinder */
+  ctx.strokeStyle = C.grassEdge;
+  ctx.lineWidth = 2;
+  ctx.lineCap = "round";
+  for (var i=0;i<46;i++){
+    var gx = ((i*137) % (COLS*CELL - 10)) + 5;
+    var gy = ((i*311) % (ROWS*CELL - 10)) + 5;
+    ctx.beginPath();
+    ctx.moveTo(gx, gy+5);
+    ctx.quadraticCurveTo(gx + (i%2 ? 3 : -3), gy+1, gx + (i%2 ? 5 : -5), gy-4);
+    ctx.stroke();
+  }
+  for (var j=0;j<7;j++){
+    var fx = ((j*443) % (COLS*CELL - 20)) + 12;
+    var fy = ((j*197) % (ROWS*CELL - 20)) + 12;
+    ctx.fillStyle = (j%2) ? "#f2e3a0" : "#e9b9d4";
+    ctx.beginPath(); ctx.arc(fx, fy, 3, 0, 6.3); ctx.fill();
+    ctx.fillStyle = "#f6cf5a";
+    ctx.beginPath(); ctx.arc(fx, fy, 1.2, 0, 6.3); ctx.fill();
+  }
+}
+
+function shadowAt(cx, cy, r){
+  ctx.fillStyle = C.shadow;
+  ctx.beginPath();
+  ctx.ellipse(cx + 2, cy + r * 0.72, r * 0.9, r * 0.42, 0, 0, 6.3);
+  ctx.fill();
+}
+
+function drawApple(cell, golden){
+  var cx = cell.x*CELL + CELL/2, cy = cell.y*CELL + CELL/2;
+  var r  = 10;
+  shadowAt(cx, cy, r);
+  /* stjälk + blad */
+  ctx.strokeStyle = C.stem; ctx.lineWidth = 3.5; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(cx, cy-6); ctx.lineTo(cx+1, cy-14); ctx.stroke();
+  ctx.fillStyle = "#2e6321";
+  ctx.beginPath(); ctx.ellipse(cx+6, cy-12, 6.4, 3.8, -0.45, 0, 6.3); ctx.fill();
+  ctx.fillStyle = C.leaf;
+  ctx.beginPath(); ctx.ellipse(cx+6, cy-12.4, 5.4, 2.9, -0.45, 0, 6.3); ctx.fill();
+  /* frukten */
+  ctx.fillStyle = golden ? C.gold : C.apple;
+  ctx.beginPath(); ctx.arc(cx, cy+1, r, 0, 6.3); ctx.fill();
+  ctx.fillStyle = golden ? C.goldDark : C.appleDark;
+  ctx.beginPath(); ctx.arc(cx+3, cy+3, r-2.5, 0, 6.3); ctx.fill();
+  ctx.fillStyle = golden ? C.gold : C.apple;
+  ctx.beginPath(); ctx.arc(cx-1, cy, r-2.5, 0, 6.3); ctx.fill();
+  /* dagersken, en liten vit prick — inte glöd */
+  ctx.fillStyle = "rgba(255,255,255,.7)";
+  ctx.beginPath(); ctx.ellipse(cx-4, cy-4, 2.6, 1.8, -0.6, 0, 6.3); ctx.fill();
+}
+
+/* Kroppen är en enda ritad linje genom rutornas mittpunkter — därför
+   hänger masken ihop i stället för att se ut som lösa klossar. */
+function bodyPath(offx, offy){
+  ctx.beginPath();
+  ctx.moveTo(snake[0].x*CELL + CELL/2 + offx, snake[0].y*CELL + CELL/2 + offy);
+  for (var i=1;i<snake.length;i++){
+    ctx.lineTo(snake[i].x*CELL + CELL/2 + offx, snake[i].y*CELL + CELL/2 + offy);
+  }
+  ctx.stroke();
+}
+
+function drawSnake(){
+  ctx.lineJoin = "round";
+  ctx.lineCap  = "round";
+
+  /* skugga på marken */
+  ctx.strokeStyle = C.shadow; ctx.lineWidth = 25; bodyPath(2, 4);
+  /* mörk kontur */
+  ctx.strokeStyle = C.outline; ctx.lineWidth = 26; bodyPath(0, 0);
+  /* kropp */
+  ctx.strokeStyle = C.body;    ctx.lineWidth = 22; bodyPath(0, 0);
+  /* ljus buklinje längs ryggen */
+  ctx.strokeStyle = C.belly;   ctx.lineWidth = 8;  bodyPath(0, 0);
+
+  /* mörka band varannan ruta, så det syns att masken rör sig */
+  ctx.strokeStyle = C.bodyDark;
+  ctx.lineWidth = 5;
+  for (var i=2;i<snake.length-1;i+=2){
+    var a = snake[i-1], b = snake[i+1];
+    var cx = snake[i].x*CELL + CELL/2, cy = snake[i].y*CELL + CELL/2;
+    /* bandet läggs tvärs över kroppens riktning i den rutan */
+    var px = (b.y - a.y), py = -(b.x - a.x);
+    var l  = Math.hypot(px, py) || 1;
+    px /= l; py /= l;
+    ctx.beginPath();
+    ctx.moveTo(cx - px*9, cy - py*9);
+    ctx.lineTo(cx + px*9, cy + py*9);
+    ctx.stroke();
+  }
+
+  drawHead();
+}
+
+function drawHead(){
+  var h  = snake[0];
+  var x  = h.x*CELL, y = h.y*CELL;
+  var cx = x + CELL/2, cy = y + CELL/2;
+
+  shadowAt(cx + 2, cy + 2, 14);
+  ctx.fillStyle = C.outline;
+  roundRect(x+1, y+1, CELL-2, CELL-2, 11); ctx.fill();
+  ctx.fillStyle = C.body;
+  roundRect(x+3, y+3, CELL-6, CELL-6, 10); ctx.fill();
+  /* ljus fläck mitt på hjässan, mellan ögonen och nacken */
+  ctx.fillStyle = C.belly;
+  roundRect(cx - dir.x*4 - 4, cy - dir.y*4 - 4, 8, 8, 4); ctx.fill();
+
+  /* tunga */
+  if (tongue > 0){
+    var qx = -dir.y, qy = dir.x;              /* tvärs riktningen */
+    var base = 14, tip = 24;
+    ctx.strokeStyle = "#d9566b"; ctx.lineWidth = 2.5; ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(cx + dir.x*base, cy + dir.y*base);
+    ctx.lineTo(cx + dir.x*(tip-4), cy + dir.y*(tip-4));
+    ctx.stroke();
+    /* kluven spets */
+    ctx.beginPath();
+    ctx.moveTo(cx + dir.x*(tip-4), cy + dir.y*(tip-4));
+    ctx.lineTo(cx + dir.x*tip + qx*4, cy + dir.y*tip + qy*4);
+    ctx.moveTo(cx + dir.x*(tip-4), cy + dir.y*(tip-4));
+    ctx.lineTo(cx + dir.x*tip - qx*4, cy + dir.y*tip - qy*4);
+    ctx.stroke();
+  }
+
+  /* ögon — vinkelräta mot riktningen */
+  var px = -dir.y, py = dir.x;
+  var ex = cx + dir.x*5, ey = cy + dir.y*5;
+  for (var s=-1; s<=1; s+=2){
+    var exx = ex + px*6*s, eyy = ey + py*6*s;
+    ctx.fillStyle = "#fff";
+    ctx.beginPath(); ctx.arc(exx, eyy, 4.2, 0, 6.3); ctx.fill();
+    ctx.fillStyle = "#2b2b2b";
+    ctx.beginPath(); ctx.arc(exx + dir.x*1.6, eyy + dir.y*1.6, 2.1, 0, 6.3); ctx.fill();
+  }
+}
+
+function render(){
+  drawGrass();
+  if (food)  drawApple(food, false);
+  if (bonus) drawApple(bonus, true);
+  drawSnake();
+
+  /* nedräkning på guldäpplet */
+  if (bonus){
+    var frac = bonus.left / bonus.total;
+    ctx.fillStyle = "rgba(255,255,255,.55)";
+    ctx.fillRect(bonus.x*CELL+4, bonus.y*CELL+CELL-5, (CELL-8), 3);
+    ctx.fillStyle = C.goldDark;
+    ctx.fillRect(bonus.x*CELL+4, bonus.y*CELL+CELL-5, (CELL-8)*frac, 3);
+  }
+}
+
+/* ═══ Ett steg framåt ═════════════════════════════════════════════ */
+function step(){
+  if (queued.length){
+    var nd = queued.shift();
+    if (!(nd.x === -dir.x && nd.y === -dir.y)) dir = nd;
+  }
+
+  var head = {x: snake[0].x + dir.x, y: snake[0].y + dir.y};
+
+  /* vägg */
+  if (head.x < 0 || head.y < 0 || head.x >= COLS || head.y >= ROWS) return die("Du åkte in i staketet.");
+  /* egen kropp — svansrutan är ledig eftersom den flyttar sig samtidigt */
+  for (var i=0;i<snake.length-1;i++){
+    if (snake[i].x === head.x && snake[i].y === head.y) return die("Du bet dig själv i svansen.");
+  }
+
+  snake.unshift(head);
+
+  var grew = false;
+  if (food && head.x === food.x && head.y === food.y){
+    setScore(score + 10);
+    grew = true;
+    sEat();
+    food = spawn();
+    if (speed > 72) speed -= 3;
+    /* vart femte äpple dyker ett guldäpple upp */
+    if (!bonus && score % 50 === 0){
+      var b = spawn();
+      if (b){ b.total = 42; b.left = 42; bonus = b; }
+    }
+  } else if (bonus && head.x === bonus.x && head.y === bonus.y){
+    setScore(score + 50);
+    grew = true;
+    bonus = null;
+    sBonus();
+  }
+
+  if (!grew) snake.pop();
+
+  if (bonus){ bonus.left--; if (bonus.left <= 0) bonus = null; }
+
+  tongue = (Math.random() < 0.35) ? 1 : 0;
+}
+
+function die(msg){
+  state = "dead";
+  sDie();
+  if (score > best){
+    best = score;
+    document.getElementById("best").textContent = best;
+    try { localStorage.setItem("snake_best", String(best)); } catch(e){}
+  }
+  showPanel(
+    "<h2>Aj då!</h2>" +
+    "<p>" + msg + " Du blev " + snake.length + " rutor lång och fick <b>" + score + "</b> poäng." +
+    (score >= best && score > 0 ? " <b>Nytt rekord!</b>" : "") + "</p>" +
+    '<button class="btn" id="go">Spela igen</button>'
+  );
+}
+
+/* ═══ Paneler ═════════════════════════════════════════════════════ */
+var overlay = document.getElementById("overlay");
+var panel   = document.getElementById("panel");
+
+function showPanel(html){
+  panel.innerHTML = html;
+  overlay.classList.remove("hidden");
+  var b = document.getElementById("go");
+  if (b) b.addEventListener("click", start);
+}
+function hidePanel(){ overlay.classList.add("hidden"); }
+
+function menu(){
+  state = "menu";
+  reset();
+  render();
+  showPanel(
+    "<h2>Snake</h2>" +
+    "<p>Masken är hungrig. Ät äpplena, väx dig längre och kör varken in i staketet eller i dig själv. Guldäpplet ger 50 poäng men försvinner snabbt.</p>" +
+    '<div class="keys">' +
+      "<b>Styr</b><span>WASD eller piltangenter</span>" +
+      "<b>Paus</b><span>P eller mellanslag</span>" +
+      "<b>Ljud</b><span>M</span>" +
+    "</div>" +
+    '<button class="btn" id="go">Starta</button>'
+  );
+}
+
+function start(){
+  reset();
+  hidePanel();
+  state = "play";
+  last  = performance.now();
+  beep(523,.07); setTimeout(function(){ beep(784,.1); }, 90);
+}
+
+function togglePause(){
+  if (state === "play"){
+    state = "pause";
+    showPanel('<h2>Paus</h2><p>Masken vilar i gräset.</p><button class="btn" id="go2">Fortsätt</button>');
+    document.getElementById("go2").addEventListener("click", togglePause);
+  } else if (state === "pause"){
+    hidePanel();
+    state = "play";
+    last  = performance.now();
+  }
+}
+
+/* ═══ Loop ════════════════════════════════════════════════════════ */
+function frame(now){
+  requestAnimationFrame(frame);
+  if (state !== "play") return;
+  var dt = now - last; last = now;
+  if (dt > 500) dt = 500;
+  acc += dt;
+  while (acc >= speed){
+    acc -= speed;
+    step();
+    if (state !== "play") break;
+  }
+  render();
+}
+
+/* ═══ Styrning ════════════════════════════════════════════════════ */
+var DIRS = {
+  up:{x:0,y:-1}, down:{x:0,y:1}, left:{x:-1,y:0}, right:{x:1,y:0}
+};
+
+function turn(name){
+  var d = DIRS[name];
+  if (!d) return;
+  if (state === "menu" || state === "dead") return;
+  if (queued.length < 2) queued.push(d);
+}
+
+var KEYS = {
+  ArrowUp:"up", ArrowDown:"down", ArrowLeft:"left", ArrowRight:"right",
+  w:"up", s:"down", a:"left", d:"right",
+  W:"up", S:"down", A:"left", D:"right"
+};
+
+window.addEventListener("keydown", function(e){
+  var k = e.key;
+  if (KEYS[k]){
+    e.preventDefault();
+    turn(KEYS[k]);
+    return;
+  }
+  if (k === " " || k === "Spacebar"){
+    e.preventDefault();
+    if (state === "play" || state === "pause") togglePause();
+    else start();
+    return;
+  }
+  if (k === "Enter"){
+    if (state === "menu" || state === "dead") start();
+    return;
+  }
+  if (k === "p" || k === "P"){ togglePause(); return; }
+  if (k === "m" || k === "M"){
+    muted = !muted;
+    try { localStorage.setItem("snake_muted", muted ? "1" : "0"); } catch(e){}
+    document.getElementById("hint").textContent = muted ? "Ljud av" : "Ljud på";
+    if (!muted) beep(660,.08);
+  }
+});
+
+var padEl = document.getElementById("pad");
+padEl.addEventListener("click", function(e){
+  var b = e.target.closest("button[data-dir]");
+  if (!b) return;
+  if (state === "menu" || state === "dead") start();
+  turn(b.getAttribute("data-dir"));
+});
+
+/* svep på mobil */
+var tx = 0, ty = 0;
+cv.addEventListener("touchstart", function(e){
+  tx = e.changedTouches[0].clientX; ty = e.changedTouches[0].clientY;
+}, {passive:true});
+cv.addEventListener("touchend", function(e){
+  var dx = e.changedTouches[0].clientX - tx;
+  var dy = e.changedTouches[0].clientY - ty;
+  if (Math.abs(dx) < 24 && Math.abs(dy) < 24) return;
+  if (Math.abs(dx) > Math.abs(dy)) turn(dx > 0 ? "right" : "left");
+  else                             turn(dy > 0 ? "down"  : "up");
+}, {passive:true});
+
+/* ═══ Igång ═══════════════════════════════════════════════════════ */
+menu();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
